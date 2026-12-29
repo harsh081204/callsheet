@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export const NAV_LINKS = [
-  { href: '/', label: 'My workspace' },
+  { href: '/', label: 'My films' },
+  { href: '/dashboard', label: 'Contributor hub' },
   { href: '/discover', label: 'Discover films' },
-  { href: '/profile', label: 'My profile' },
   { href: '/applications', label: 'My applications' },
+  { href: '/profile', label: 'My profile' },
 ];
 
 export function isActivePath(pathname, href) {

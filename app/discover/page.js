@@ -5,18 +5,31 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
     useFilms,
+    useContributor,
     filled,
     CONTRIBUTOR_ROLES,
 } from '@/lib/store';
 
 export default function DiscoverPage() {
     const { films, ready } = useFilms();
+    const { contributor, updateContributor } = useContributor();
+
     const [search, setSearch] = useState('');
     const [selectedRole, setSelectedRole] = useState('All roles');
+    const [activeView, setActiveView] = useState('All opportunities');
+
+    const savedFilmIds = useMemo(
+        () => contributor.savedFilmIds || [],
+        [contributor.savedFilmIds]
+    );
+    const contributorRoles = useMemo(
+        () => contributor.roles || [],
+        [contributor.roles]
+    );
 
     const opportunities = useMemo(() => {
         return (films || []).flatMap((film) => {
-            const roles = (film.roles || []).map((role) => {
+            return (film.roles || []).map((role) => {
                 const accepted = filled(film, role);
                 const total = Number(role.count) || 0;
 
@@ -26,37 +39,99 @@ export default function DiscoverPage() {
                     accepted,
                     openings: Math.max(0, total - accepted),
                 };
-            });
-
-            return roles.filter((role) => {
-                const hasOpening = role.openings > 0;
-
-                const matchesRole =
-                    selectedRole === 'All roles' ||
-                    role.name === selectedRole;
-
-                const text = [
-                    film.title,
-                    film.genre,
-                    film.format,
-                    role.name,
-                    role.description,
-                ]
-                    .filter(Boolean)
-                    .join(' ')
-                    .toLowerCase();
-
-                const matchesSearch = text.includes(
-                    search.trim().toLowerCase()
-                );
-
-                return hasOpening && matchesRole && matchesSearch;
-            });
+            }).filter((role) => role.openings > 0);
         });
-    }, [films, search, selectedRole]);
+    }, [films]);
+
+    const filteredOpportunities = useMemo(() => {
+        return opportunities.filter((role) => {
+            const matchesRole =
+                selectedRole === 'All roles' ||
+                role.name.toLowerCase() === selectedRole.toLowerCase();
+
+            const text = [
+                role.film.title,
+                role.film.genre,
+                role.film.format,
+                role.film.city,
+                role.name,
+                role.description,
+            ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+
+            const matchesSearch = text.includes(search.trim().toLowerCase());
+
+            const isSaved = savedFilmIds.includes(role.film.id);
+
+            const matchesView =
+                activeView === 'All opportunities' ||
+                (activeView === 'Saved films' && isSaved) ||
+                (activeView === 'Recommended' &&
+                    contributorRoles.some(
+                        (profileRole) =>
+                            profileRole.toLowerCase() === role.name.toLowerCase()
+                    ));
+
+            return matchesRole && matchesSearch && matchesView;
+        });
+    }, [
+        opportunities,
+        selectedRole,
+        search,
+        activeView,
+        savedFilmIds,
+        contributorRoles,
+    ]);
+
+    const hasProfileRoles = contributorRoles.length > 0;
+
+    const viewCounts = useMemo(() => {
+        const recommended = opportunities.filter((role) =>
+            contributorRoles.some(
+                (profileRole) =>
+                    profileRole.toLowerCase() === role.name.toLowerCase()
+            )
+        ).length;
+
+        const saved = opportunities.filter((role) =>
+            savedFilmIds.includes(role.film.id)
+        ).length;
+
+        return {
+            Recommended: recommended,
+            'Saved films': saved,
+            'All opportunities': opportunities.length,
+        };
+    }, [opportunities, contributorRoles, savedFilmIds]);
+
+    const roleConflictsWithRecommended =
+        activeView === 'Recommended' &&
+        selectedRole !== 'All roles' &&
+        hasProfileRoles &&
+        !contributorRoles.some(
+            (profileRole) =>
+                profileRole.toLowerCase() === selectedRole.toLowerCase()
+        );
+
+    function toggleSaved(filmId) {
+        const current = contributor.savedFilmIds || [];
+        const alreadySaved = current.includes(filmId);
+
+        const next = alreadySaved
+            ? current.filter((id) => id !== filmId)
+            : [...current, filmId];
+
+        updateContributor({ savedFilmIds: next });
+    }
 
     if (!ready) {
-        return <div className="discover-page loading-state">Loading opportunities...</div>;
+        return (
+            <div className="discover-page loading-state">
+                Loading opportunities...
+            </div>
+        );
     }
 
     return (
@@ -83,7 +158,7 @@ export default function DiscoverPage() {
                         type="search"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Search titles, genres or roles..."
+                        placeholder="Search titles, genres, cities or roles..."
                     />
                 </label>
 
@@ -101,14 +176,57 @@ export default function DiscoverPage() {
                 </label>
             </section>
 
-            <section className="discover-results">
+            <section className="discover-personal">
+                <div
+                    className="discover-view-tabs"
+                    role="group"
+                    aria-label="Filter opportunities by view"
+                >
+                    {['Recommended', 'Saved films', 'All opportunities'].map((view) => (
+                        <button
+                            type="button"
+                            key={view}
+                            className={`discover-tab ${activeView === view ? 'active' : ''}`}
+                            aria-pressed={activeView === view}
+                            onClick={() => setActiveView(view)}
+                        >
+                            {view} ({viewCounts[view]})
+                        </button>
+                    ))}
+                </div>
+
+                {activeView === 'Recommended' && !hasProfileRoles && (
+                    <div className="discover-tip">
+                        <strong>Let's find your kind of projects.</strong>
+                        <p>
+                            Select the roles you're interested in on your contributor
+                            profile to receive personalized recommendations.
+                        </p>
+                        <Link href="/profile">Complete your profile →</Link>
+                    </div>
+                )}
+
                 <div className="discover-results-heading">
                     <div>
-                        <p className="eyebrow">OPEN OPPORTUNITIES</p>
-                        <h2>Projects looking for people</h2>
+                        <p className="eyebrow">
+                            {activeView === 'Recommended'
+                                ? 'BASED ON YOUR PROFILE'
+                                : activeView === 'Saved films'
+                                    ? 'YOUR SHORTLIST'
+                                    : 'OPEN OPPORTUNITIES'}
+                        </p>
+                        <h2>
+                            {activeView === 'Recommended'
+                                ? 'Recommended for you'
+                                : activeView === 'Saved films'
+                                    ? 'Films you saved'
+                                    : 'Projects looking for people'}
+                        </h2>
                     </div>
+
                     <span className="discover-count">
-                        {opportunities.length} open {opportunities.length === 1 ? 'role' : 'roles'}
+                        {filteredOpportunities.length} open{' '}
+                        {filteredOpportunities.length === 1 ? 'role' : 'roles'}
                     </span>
                 </div>
 
@@ -120,11 +238,25 @@ export default function DiscoverPage() {
                             those opportunities will appear here.
                         </p>
                     </div>
-                ) : opportunities.length === 0 ? (
+                ) : filteredOpportunities.length === 0 ? (
                     <div className="discover-empty">
-                        <h3>No matching opportunities found.</h3>
+                        <h3>
+                            {activeView === 'Saved films' && savedFilmIds.length === 0
+                                ? 'You have not saved any films yet.'
+                                : activeView === 'Saved films'
+                                    ? 'You have not saved any matching films yet.'
+                                    : roleConflictsWithRecommended
+                                        ? `"${selectedRole}" is not in your profile roles.`
+                                        : activeView === 'Recommended'
+                                            ? 'No matching recommendations yet.'
+                                            : 'No matching opportunities found.'}
+                        </h3>
                         <p>
-                            Try another role or search term.
+                            {activeView === 'Saved films' && savedFilmIds.length === 0
+                                ? 'Click Save film on any project to shortlist it here.'
+                                : roleConflictsWithRecommended
+                                    ? 'Switch the role filter to All roles or explore All opportunities to see more matches.'
+                                    : 'Try changing your filters, updating your profile, or exploring all opportunities.'}
                         </p>
                         <button
                             type="button"
@@ -132,47 +264,64 @@ export default function DiscoverPage() {
                             onClick={() => {
                                 setSearch('');
                                 setSelectedRole('All roles');
+                                setActiveView('All opportunities');
                             }}
                         >
-                            Clear filters
+                            Show all opportunities
                         </button>
                     </div>
                 ) : (
                     <div className="opportunity-grid">
-                        {opportunities.map((role) => (
-                            <article
-                                className="opportunity-card"
-                                key={`${role.film.id}-${role.id}`}
-                            >
-                                <div className="opportunity-topline">
-                                    <span className="opportunity-tag">
-                                        {role.film.format || 'Film project'}
-                                    </span>
-                                    <span className="open-label">
-                                        {role.openings} {role.openings === 1 ? 'opening' : 'openings'}
-                                    </span>
-                                </div>
+                        {filteredOpportunities.map((role) => {
+                            const isSaved = savedFilmIds.includes(role.film.id);
 
-                                <h3>{role.film.title || 'Untitled film'}</h3>
+                            const isRecommended = contributorRoles.some(
+                                (profileRole) =>
+                                    profileRole.toLowerCase() === role.name.toLowerCase()
+                            );
 
-                                <p className="opportunity-meta">
-                                    {[role.film.genre, role.film.stage]
-                                        .filter(Boolean)
-                                        .join(' · ') || 'Independent project'}
-                                </p>
+                            return (
+                                <article
+                                    className="opportunity-card"
+                                    key={`${role.film.id}-${role.id}`}
+                                >
+                                    <div className="opportunity-topline">
+                                        <span className="opportunity-tag">
+                                            {role.film.format || 'Film project'}
+                                        </span>
+                                        <span className="open-label">
+                                            {role.openings}{' '}
+                                            {role.openings === 1 ? 'opening' : 'openings'}
+                                        </span>
+                                    </div>
 
-                                <div className="opportunity-role">
-                                    <span>LOOKING FOR</span>
-                                    <strong>{role.name}</strong>
-                                    {role.description && (
-                                        <p>{role.description}</p>
-                                    )}
-                                </div>
+                                    <h3>{role.film.title || 'Untitled film'}</h3>
 
-                                <div className="opportunity-bottom">
-                                    <span>
-                                        {role.accepted} of {role.count} filled
-                                    </span>
+                                    <p className="opportunity-meta">
+                                        {[role.film.genre, role.film.city, role.film.stage]
+                                            .filter(Boolean)
+                                            .join(' · ') || 'Independent project'}
+                                    </p>
+
+                                    <div className="opportunity-role">
+                                        <span>LOOKING FOR</span>
+                                        <strong>{role.name}</strong>
+
+                                        {role.description && <p>{role.description}</p>}
+
+                                        {isRecommended && (
+                                            <span className="match-label">
+                                                Matches your profile
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="opportunity-bottom">
+                                        <span>
+                                            {role.accepted} of {role.count} filled
+                                            {' · '}{role.pay || 'Pay not specified'}
+                                        </span>
+                                    </div>
 
                                     <div className="opportunity-links">
                                         <Link href={`/films/${role.film.id}`}>
@@ -185,10 +334,26 @@ export default function DiscoverPage() {
                                         >
                                             Apply →
                                         </Link>
+
+                                        <button
+                                            type="button"
+                                            className={`opportunity-save ${isSaved ? 'saved' : ''}`}
+                                            aria-pressed={isSaved}
+                                            aria-label={
+                                                isSaved
+                                                    ? `Remove ${role.film.title || 'Untitled film'} from saved films`
+                                                    : `Save ${role.film.title || 'Untitled film'}`
+                                            }
+                                            title="Saves this film project across all its open roles"
+                                            onClick={() => toggleSaved(role.film.id)}
+                                        >
+                                            <span aria-hidden="true">{isSaved ? '♥' : '♡'}</span>{' '}
+                                            {isSaved ? 'Saved' : 'Save film'}
+                                        </button>
                                     </div>
-                                </div>
-                            </article>
-                        ))}
+                                </article>
+                            );
+                        })}
                     </div>
                 )}
             </section>

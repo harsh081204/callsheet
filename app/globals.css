@@ -1257,12 +1257,6 @@ textarea {
   color: var(--mute);
 }
 
-.opportunity-bottom a {
-  font-weight: 700;
-  color: var(--accent);
-  text-decoration: none;
-}
-
 .discover-empty {
   border: 1px dashed var(--line);
   border-radius: 14px;
@@ -1425,8 +1419,10 @@ textarea {
 
 .opportunity-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
+  margin-top: 14px;
 }
 
 .apply-link {
@@ -1533,4 +1529,358 @@ textarea {
   .application-status {
     justify-items: start;
   }
+}
+
+
+.contributor-dashboard {
+  max-width: 1150px;
+  margin: 0 auto;
+}
+
+.dashboard-welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 28px 0 38px;
+}
+
+.dashboard-welcome h1 {
+  font-size: clamp(2.2rem, 5vw, 3.7rem);
+  letter-spacing: -0.05em;
+  margin: 12px 0;
+}
+
+.dashboard-welcome p:not(.eyebrow) {
+  color: var(--mute);
+}
+
+.dashboard-alert {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 22px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.dashboard-alert h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.dashboard-alert p {
+  color: var(--mute);
+  margin: 0;
+}
+
+.dashboard-alert a,
+.dashboard-panel-heading a,
+.profile-progress-panel a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.dashboard-stat {
+  padding: 21px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.dashboard-stat > span {
+  color: var(--mute);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  font-weight: 800;
+}
+
+.dashboard-stat strong {
+  display: block;
+  font-size: 2.4rem;
+  margin: 13px 0 5px;
+}
+
+.dashboard-stat p {
+  color: var(--mute);
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.dashboard-columns {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 18px;
+}
+
+.dashboard-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  min-width: 0;
+}
+
+.dashboard-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.dashboard-panel-heading h2,
+.profile-progress-panel h2 {
+  margin: 8px 0 0;
+  font-size: 1.35rem;
+}
+
+.dashboard-application-list {
+  display: grid;
+}
+
+.dashboard-application {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 0;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.dashboard-application:hover {
+  opacity: 0.85;
+}
+
+.dashboard-application h3 {
+  font-size: 1rem;
+  margin: 0 0 5px;
+}
+
+.dashboard-application:hover h3 {
+  color: var(--accent);
+}
+
+.dashboard-application p,
+.dashboard-application div > span {
+  color: var(--mute);
+  font-size: 0.85rem;
+  margin: 4px 0;
+}
+
+.dashboard-application div > span {
+  font-size: 0.75rem;
+}
+
+.dashboard-empty {
+  padding: 25px 0;
+}
+
+.dashboard-empty h3 {
+  margin-top: 0;
+}
+
+.dashboard-empty p,
+.profile-progress-panel > p {
+  color: var(--mute);
+  line-height: 1.6;
+}
+
+.dashboard-empty a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.profile-progress-number {
+  font-size: 3rem;
+  font-weight: 800;
+  margin: 24px 0 12px;
+}
+
+.profile-progress-track {
+  height: 8px;
+  border-radius: 10px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.profile-progress-track > div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+.profile-progress-panel > p {
+  font-size: 0.9rem;
+  margin: 16px 0;
+}
+
+.profile-missing {
+  color: var(--subtle);
+  font-size: 0.82rem;
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.dashboard-accepted {
+  margin-top: 24px;
+}
+
+.accepted-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.accepted-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.accepted-mark {
+  color: var(--success);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.accepted-card h3 {
+  margin: 15px 0 7px;
+}
+
+.accepted-card p {
+  color: var(--mute);
+}
+
+.accepted-card a {
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 850px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .accepted-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .dashboard-welcome,
+  .dashboard-alert {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .accepted-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-stat {
+    padding: 16px;
+  }
+
+  .dashboard-stat strong {
+    font-size: 2rem;
+  }
+}
+
+.discover-personal {
+    margin-top: 32px;
+}
+
+.discover-view-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 14px;
+}
+
+.discover-tab {
+    background: transparent;
+    color: var(--mute);
+    border: 1px solid var(--line);
+    border-radius: 30px;
+    padding: 10px 17px;
+    cursor: pointer;
+    font: inherit;
+    transition: 0.2s ease;
+}
+
+.discover-tab:hover,
+.discover-tab.active {
+    background: var(--accent);
+    color: #171717;
+    border-color: var(--accent);
+}
+
+.discover-tip {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+}
+
+.discover-tip p {
+    color: var(--mute);
+    margin: 8px 0;
+}
+
+.discover-tip a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.match-label {
+    display: inline-block;
+    margin-top: 10px;
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+}
+
+.opportunity-save {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font: inherit;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.opportunity-save:hover,
+.opportunity-save.saved {
+    border-color: var(--accent);
+    color: var(--accent);
 }
