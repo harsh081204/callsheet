@@ -84,7 +84,7 @@ export default function Dashboard() {
       {/* WELCOME SECTION */}
 
       <section className="welcome">
-        <div className="welcome-decoration">◉</div>
+        <div className="welcome-decoration" aria-hidden="true">◉</div>
 
         <div className="welcome-content">
           <span className="eyebrow">
@@ -110,10 +110,10 @@ export default function Dashboard() {
             </Link>
 
             <Link
-              href="/films/new"
+              href="/discover"
               className="btn"
             >
-              Share your vision →
+              Discover films →
             </Link>
           </div>
         </div>
@@ -252,7 +252,7 @@ export default function Dashboard() {
         {safeFilms.length === 0 && (
           <div className="empty-state">
 
-            <div className="empty-icon">
+            <div className="empty-icon" aria-hidden="true">
               ◉
             </div>
 
@@ -280,7 +280,7 @@ export default function Dashboard() {
 
         {safeFilms.length > 0 && filteredFilms.length === 0 && (
           <div className="empty-state">
-            <div className="empty-icon">
+            <div className="empty-icon" aria-hidden="true">
               ⌕
             </div>
 
@@ -332,7 +332,7 @@ export default function Dashboard() {
 
                   <div className="project-top">
 
-                    <div className="project-icon">
+                    <div className="project-icon" aria-hidden="true">
                       🎬
                     </div>
 

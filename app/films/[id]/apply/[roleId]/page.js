@@ -2,7 +2,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   useFilms,
@@ -23,6 +23,23 @@ export default function ApplyPage() {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [fromFilm, setFromFilm] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (document.referrer) {
+        const ref = new URL(document.referrer);
+        if (
+          ref.origin === window.location.origin &&
+          ref.pathname === `/films/${id}`
+        ) {
+          setFromFilm(true);
+        }
+      }
+    } catch {
+      // Ignore invalid referrer
+    }
+  }, [id]);
 
   if (!filmsReady || !profileReady) {
     return <div className="apply-page loading-state">Loading...</div>;
@@ -109,8 +126,11 @@ export default function ApplyPage() {
 
   return (
     <div className="apply-page">
-      <Link href="/discover" className="apply-back">
-        ← Back to Discover
+      <Link
+        href={fromFilm ? `/films/${id}` : '/discover'}
+        className="apply-back"
+      >
+        {fromFilm ? `← Back to ${film.title}` : '← Back to Discover'}
       </Link>
 
       <div className="apply-heading">

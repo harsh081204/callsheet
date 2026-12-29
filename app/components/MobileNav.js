@@ -3,14 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-
-const NAV_LINKS = [
-  { href: '/', label: 'My workspace' },
-  { href: '/discover', label: 'Discover films' },
-  { href: '/profile', label: 'My profile' },
-  { href: '/films/new', label: 'Create a film' },
-  { href: '/applications', label: 'My applications' },
-];
+import { NAV_LINKS, isActivePath } from './DesktopNav';
 
 export default function MobileNav() {
   const [open, setOpen] = useState(false);
@@ -84,16 +77,20 @@ export default function MobileNav() {
             className="mobile-nav-panel"
             aria-label="Mobile navigation"
           >
-            {NAV_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="mobile-nav-link"
-                onClick={() => setOpen(false)}
-              >
-                {item.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((item) => {
+              const active = isActivePath(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`mobile-nav-link${active ? ' active' : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
         </>
       )}

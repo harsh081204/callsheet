@@ -13,6 +13,7 @@ export default function ProfilePage() {
     useContributor();
 
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
 
   if (!ready) {
     return <div className="profile-page loading-state">Loading profile...</div>;
@@ -21,6 +22,9 @@ export default function ProfilePage() {
   function update(field, value) {
     updateContributor({ [field]: value });
     setSaved(false);
+    if (error && field === 'name' && value.trim()) {
+      setError('');
+    }
   }
 
   function toggleRole(role) {
@@ -35,10 +39,11 @@ export default function ProfilePage() {
     event.preventDefault();
 
     if (!contributor.name.trim()) {
-      alert('Please enter your name.');
+      setError('Please enter your name.');
       return;
     }
 
+    setError('');
     updateContributor({
       name: contributor.name.trim(),
     });
@@ -70,6 +75,7 @@ export default function ProfilePage() {
               value={contributor.name}
               onChange={(e) => update('name', e.target.value)}
               placeholder="Your name"
+              autoComplete="name"
               required
             />
           </label>
@@ -80,6 +86,7 @@ export default function ProfilePage() {
               value={contributor.location}
               onChange={(e) => update('location', e.target.value)}
               placeholder="City, country"
+              autoComplete="address-level2"
             />
           </label>
 
@@ -180,9 +187,12 @@ export default function ProfilePage() {
               value={contributor.portfolio}
               onChange={(e) => update('portfolio', e.target.value)}
               placeholder="https://..."
+              autoComplete="url"
             />
           </label>
         </section>
+
+        {error && <p className="error" role="alert">{error}</p>}
 
         <div className="profile-actions">
           <button type="submit" className="btn btn-primary">

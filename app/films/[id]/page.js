@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useFilms, filled, sampleApplicants, STAGES } from '@/lib/store';
 
@@ -6,14 +7,23 @@ export default function Workspace() {
   const { id } = useParams();
   const { films, ready, updateFilm } = useFilms();
   const film = films.find((f) => f.id === id);
-  if (!ready) return <p>Loading…</p>;
-  if (!film) return <p>This film is not saved in this browser.</p>;
+  if (!ready) return <p className="loading-state">Loading…</p>;
+  if (!film) return (
+    <div>
+      <Link href="/" className="back-link">← Back to workspace</Link>
+      <p>This film is not saved in this browser.</p>
+    </div>
+  );
+
+  const applicants = film.applicants || [];
+  const roles = film.roles || [];
 
   const decide = (applicantId, status) =>
-    updateFilm(id, { applicants: film.applicants.map((a) => (a.id === applicantId ? { ...a, status } : a)) });
+    updateFilm(id, { applicants: applicants.map((a) => (a.id === applicantId ? { ...a, status } : a)) });
 
   return (
     <>
+      <Link href="/" className="back-link">← Back to workspace</Link>
       <h1>{film.title}</h1>
       <p>{film.logline}</p>
 
@@ -35,16 +45,16 @@ export default function Workspace() {
       </div>
 
       <h2>Crew and applicants</h2>
-      {film.applicants.length === 0 && (
-        <button type="button" className="btn" onClick={() => updateFilm(id, { applicants: sampleApplicants(film.roles) })}>Add sample applicants</button>
+      {applicants.length === 0 && (
+        <button type="button" className="btn" onClick={() => updateFilm(id, { applicants: sampleApplicants(roles) })}>Add sample applicants</button>
       )}
-      {film.roles.map((r) => {
+      {roles.map((r) => {
         const full = filled(film, r) >= r.count;
         return (
           <section key={r.id} className="card">
             <h3>{r.name}</h3>
             <p className="muted">{filled(film, r)} of {r.count} filled. {r.pay}.</p>
-            {film.applicants.filter((a) => a.roleId === r.id).map((a) => (
+            {applicants.filter((a) => a.roleId === r.id).map((a) => (
               <div key={a.id} className="applicant-item">
                 <p><b>{a.name}</b> ({a.status})<br />{a.note}</p>
                 <div className="row">

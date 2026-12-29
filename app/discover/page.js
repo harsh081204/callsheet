@@ -80,6 +80,7 @@ export default function DiscoverPage() {
                 <label className="discover-search">
                     <span>Search projects</span>
                     <input
+                        type="search"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                         placeholder="Search titles, genres or roles..."
