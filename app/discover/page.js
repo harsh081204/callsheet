@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -8,11 +7,16 @@ import {
     useContributor,
     filled,
     CONTRIBUTOR_ROLES,
+    getOpportunityMatch,
 } from '@/lib/store';
 
 export default function DiscoverPage() {
-    const { films, ready } = useFilms();
-    const { contributor, updateContributor } = useContributor();
+    const { films, ready: filmsReady } = useFilms();
+    const {
+        contributor,
+        ready: profileReady,
+        updateContributor,
+    } = useContributor();
 
     const [search, setSearch] = useState('');
     const [selectedRole, setSelectedRole] = useState('All roles');
@@ -28,71 +32,26 @@ export default function DiscoverPage() {
     );
 
     const opportunities = useMemo(() => {
-        return (films || []).flatMap((film) => {
-            return (film.roles || []).map((role) => {
+        return (films || []).flatMap((film) =>
+            (film.roles || []).map((role) => {
                 const accepted = filled(film, role);
                 const total = Number(role.count) || 0;
+                const match = getOpportunityMatch(contributor, film, role);
 
                 return {
                     ...role,
                     film,
                     accepted,
                     openings: Math.max(0, total - accepted),
+                    match,
                 };
-            }).filter((role) => role.openings > 0);
-        });
-    }, [films]);
-
-    const filteredOpportunities = useMemo(() => {
-        return opportunities.filter((role) => {
-            const matchesRole =
-                selectedRole === 'All roles' ||
-                role.name.toLowerCase() === selectedRole.toLowerCase();
-
-            const text = [
-                role.film.title,
-                role.film.genre,
-                role.film.format,
-                role.film.city,
-                role.name,
-                role.description,
-            ]
-                .filter(Boolean)
-                .join(' ')
-                .toLowerCase();
-
-            const matchesSearch = text.includes(search.trim().toLowerCase());
-
-            const isSaved = savedFilmIds.includes(role.film.id);
-
-            const matchesView =
-                activeView === 'All opportunities' ||
-                (activeView === 'Saved films' && isSaved) ||
-                (activeView === 'Recommended' &&
-                    contributorRoles.some(
-                        (profileRole) =>
-                            profileRole.toLowerCase() === role.name.toLowerCase()
-                    ));
-
-            return matchesRole && matchesSearch && matchesView;
-        });
-    }, [
-        opportunities,
-        selectedRole,
-        search,
-        activeView,
-        savedFilmIds,
-        contributorRoles,
-    ]);
-
-    const hasProfileRoles = contributorRoles.length > 0;
+            }).filter((role) => role.openings > 0)
+        );
+    }, [films, contributor]);
 
     const viewCounts = useMemo(() => {
-        const recommended = opportunities.filter((role) =>
-            contributorRoles.some(
-                (profileRole) =>
-                    profileRole.toLowerCase() === role.name.toLowerCase()
-            )
+        const recommended = opportunities.filter(
+            (role) => role.match.isRecommended
         ).length;
 
         const saved = opportunities.filter((role) =>
@@ -104,12 +63,63 @@ export default function DiscoverPage() {
             'Saved films': saved,
             'All opportunities': opportunities.length,
         };
-    }, [opportunities, contributorRoles, savedFilmIds]);
+    }, [opportunities, savedFilmIds]);
+
+    const filteredOpportunities = useMemo(() => {
+        const query = search.trim().toLowerCase();
+
+        const filtered = opportunities.filter((role) => {
+            const matchesRole =
+                selectedRole === 'All roles' ||
+                role.name.toLowerCase() === selectedRole.toLowerCase();
+
+            const searchText = [
+                role.film.title,
+                role.film.genre,
+                role.film.format,
+                role.film.city,
+                role.name,
+                role.description,
+                role.film.logline,
+                role.film.camera,
+            ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+
+            const matchesSearch = searchText.includes(query);
+            const isSaved = savedFilmIds.includes(role.film.id);
+
+            const matchesView =
+                activeView === 'All opportunities' ||
+                (activeView === 'Saved films' && isSaved) ||
+                (activeView === 'Recommended' && role.match.isRecommended);
+
+            return matchesRole && matchesSearch && matchesView;
+        });
+
+        if (activeView === 'Recommended') {
+            filtered.sort((a, b) => b.match.score - a.match.score);
+        }
+
+        return filtered;
+    }, [
+        opportunities,
+        selectedRole,
+        search,
+        activeView,
+        savedFilmIds,
+    ]);
+
+    const hasMatchingInformation =
+        contributorRoles.length > 0 ||
+        Boolean(contributor.skills?.trim()) ||
+        Boolean(contributor.location?.trim());
 
     const roleConflictsWithRecommended =
         activeView === 'Recommended' &&
         selectedRole !== 'All roles' &&
-        hasProfileRoles &&
+        contributorRoles.length > 0 &&
         !contributorRoles.some(
             (profileRole) =>
                 profileRole.toLowerCase() === selectedRole.toLowerCase()
@@ -117,16 +127,15 @@ export default function DiscoverPage() {
 
     function toggleSaved(filmId) {
         const current = contributor.savedFilmIds || [];
-        const alreadySaved = current.includes(filmId);
 
-        const next = alreadySaved
+        const next = current.includes(filmId)
             ? current.filter((id) => id !== filmId)
             : [...current, filmId];
 
         updateContributor({ savedFilmIds: next });
     }
 
-    if (!ready) {
+    if (!filmsReady || !profileReady) {
         return (
             <div className="discover-page loading-state">
                 Loading opportunities...
@@ -140,8 +149,8 @@ export default function DiscoverPage() {
                 <p className="eyebrow">FIND YOUR NEXT PROJECT</p>
                 <h1>Discover films.<br />Find your people.</h1>
                 <p>
-                    Explore independent film projects and find a place
-                    where your skills, interests and creativity can contribute.
+                    Find filmmaking opportunities that suit your interests,
+                    abilities and creative ambitions.
                 </p>
 
                 <div className="discover-actions">
@@ -157,7 +166,7 @@ export default function DiscoverPage() {
                     <input
                         type="search"
                         value={search}
-                        onChange={(event) => setSearch(event.target.value)}
+                        onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search titles, genres, cities or roles..."
                     />
                 </label>
@@ -166,7 +175,7 @@ export default function DiscoverPage() {
                     <span>Looking for a role?</span>
                     <select
                         value={selectedRole}
-                        onChange={(event) => setSelectedRole(event.target.value)}
+                        onChange={(e) => setSelectedRole(e.target.value)}
                     >
                         <option>All roles</option>
                         {CONTRIBUTOR_ROLES.map((role) => (
@@ -182,7 +191,11 @@ export default function DiscoverPage() {
                     role="group"
                     aria-label="Filter opportunities by view"
                 >
-                    {['Recommended', 'Saved films', 'All opportunities'].map((view) => (
+                    {[
+                        'Recommended',
+                        'Saved films',
+                        'All opportunities',
+                    ].map((view) => (
                         <button
                             type="button"
                             key={view}
@@ -195,12 +208,12 @@ export default function DiscoverPage() {
                     ))}
                 </div>
 
-                {activeView === 'Recommended' && !hasProfileRoles && (
+                {activeView === 'Recommended' && !hasMatchingInformation && (
                     <div className="discover-tip">
-                        <strong>Let's find your kind of projects.</strong>
+                        <strong>Let's improve your recommendations.</strong>
                         <p>
-                            Select the roles you're interested in on your contributor
-                            profile to receive personalized recommendations.
+                            Add your roles, skills and location to your profile
+                            so we can find more relevant projects.
                         </p>
                         <Link href="/profile">Complete your profile →</Link>
                     </div>
@@ -210,7 +223,7 @@ export default function DiscoverPage() {
                     <div>
                         <p className="eyebrow">
                             {activeView === 'Recommended'
-                                ? 'BASED ON YOUR PROFILE'
+                                ? 'PERSONALIZED MATCHES'
                                 : activeView === 'Saved films'
                                     ? 'YOUR SHORTLIST'
                                     : 'OPEN OPPORTUNITIES'}
@@ -234,8 +247,8 @@ export default function DiscoverPage() {
                     <div className="discover-empty">
                         <h3>No films have been posted yet.</h3>
                         <p>
-                            When filmmakers create projects and add roles,
-                            those opportunities will appear here.
+                            New filmmaking opportunities will appear here
+                            when directors publish their projects.
                         </p>
                     </div>
                 ) : filteredOpportunities.length === 0 ? (
@@ -244,11 +257,11 @@ export default function DiscoverPage() {
                             {activeView === 'Saved films' && savedFilmIds.length === 0
                                 ? 'You have not saved any films yet.'
                                 : activeView === 'Saved films'
-                                    ? 'You have not saved any matching films yet.'
+                                    ? 'No saved opportunities found.'
                                     : roleConflictsWithRecommended
                                         ? `"${selectedRole}" is not in your profile roles.`
                                         : activeView === 'Recommended'
-                                            ? 'No matching recommendations yet.'
+                                            ? 'No strong recommendations yet.'
                                             : 'No matching opportunities found.'}
                         </h3>
                         <p>
@@ -256,7 +269,7 @@ export default function DiscoverPage() {
                                 ? 'Click Save film on any project to shortlist it here.'
                                 : roleConflictsWithRecommended
                                     ? 'Switch the role filter to All roles or explore All opportunities to see more matches.'
-                                    : 'Try changing your filters, updating your profile, or exploring all opportunities.'}
+                                    : 'Try changing your filters or exploring all opportunities.'}
                         </p>
                         <button
                             type="button"
@@ -274,11 +287,7 @@ export default function DiscoverPage() {
                     <div className="opportunity-grid">
                         {filteredOpportunities.map((role) => {
                             const isSaved = savedFilmIds.includes(role.film.id);
-
-                            const isRecommended = contributorRoles.some(
-                                (profileRole) =>
-                                    profileRole.toLowerCase() === role.name.toLowerCase()
-                            );
+                            const workMode = role.workMode || role.film.workMode || 'Not specified';
 
                             return (
                                 <article
@@ -289,18 +298,33 @@ export default function DiscoverPage() {
                                         <span className="opportunity-tag">
                                             {role.film.format || 'Film project'}
                                         </span>
+
                                         <span className="open-label">
                                             {role.openings}{' '}
                                             {role.openings === 1 ? 'opening' : 'openings'}
                                         </span>
                                     </div>
 
+                                    {activeView === 'Recommended' && (
+                                        <div className="match-score">
+                                            <span>PROFILE MATCH</span>
+                                            <div className="match-score-meta">
+                                                <strong>{role.match.score}%</strong>
+                                                <small>
+                                                    {role.match.matched}/{role.match.checked} factors matched
+                                                </small>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     <h3>{role.film.title || 'Untitled film'}</h3>
 
                                     <p className="opportunity-meta">
-                                        {[role.film.genre, role.film.city, role.film.stage]
-                                            .filter(Boolean)
-                                            .join(' · ') || 'Independent project'}
+                                        {[
+                                            role.film.genre,
+                                            role.film.city,
+                                            role.film.stage,
+                                        ].filter(Boolean).join(' · ') || 'Independent project'}
                                     </p>
 
                                     <div className="opportunity-role">
@@ -309,12 +333,39 @@ export default function DiscoverPage() {
 
                                         {role.description && <p>{role.description}</p>}
 
-                                        {isRecommended && (
-                                            <span className="match-label">
-                                                Matches your profile
-                                            </span>
-                                        )}
+                                        <p>
+                                            {role.experienceRequirement &&
+                                                role.experienceRequirement !== 'Any experience'
+                                                ? `Experience: ${role.experienceRequirement}`
+                                                : 'All experience levels welcome'}
+                                        </p>
+
+                                        <p>Work mode: {workMode}</p>
                                     </div>
+
+                                    {activeView === 'Recommended' && (
+                                        <div className="match-reasons">
+                                            <strong>Why this matches</strong>
+
+                                            {role.match.factors.length ? (
+                                                role.match.factors.map((factor) => (
+                                                    <p key={factor.name}>
+                                                        <span aria-hidden="true">
+                                                            {factor.score >= 70 ? '✓' : '•'}
+                                                        </span>
+                                                        {factor.reason}
+                                                    </p>
+                                                ))
+                                            ) : (
+                                                <p>Add more profile information for a better match.</p>
+                                            )}
+
+                                            <small>
+                                                Based on {role.match.checked} available matching
+                                                {role.match.checked === 1 ? ' factor' : ' factors'}.
+                                            </small>
+                                        </div>
+                                    )}
 
                                     <div className="opportunity-bottom">
                                         <span>
@@ -324,7 +375,7 @@ export default function DiscoverPage() {
                                     </div>
 
                                     <div className="opportunity-links">
-                                        <Link href={`/films/${role.film.id}`}>
+                                        <Link href={`/films/${role.film.id}?view=contributor`}>
                                             View project
                                         </Link>
 

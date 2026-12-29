@@ -1884,3 +1884,164 @@ textarea {
     border-color: var(--accent);
     color: var(--accent);
 }
+
+.match-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.match-score span {
+  color: var(--mute);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.match-score strong {
+  color: var(--accent);
+  font-size: 22px;
+}
+
+.match-score-meta {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.match-score-meta small {
+  color: var(--subtle);
+  font-size: 11px;
+}
+
+.match-reasons {
+  margin: 16px 0 14px;
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 8px;
+}
+
+.match-reasons > strong {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.match-reasons p {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.match-reasons p span {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.match-reasons small {
+  display: block;
+  margin-top: 12px;
+  color: var(--subtle);
+  font-size: 11px;
+}
+
+.btn-danger {
+  background: rgba(228, 119, 119, 0.12);
+  border-color: rgba(228, 119, 119, 0.35);
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  background: rgba(228, 119, 119, 0.22);
+  border-color: var(--danger);
+}
+
+.film-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.film-top-bar .back-link {
+  margin-bottom: 0;
+}
+
+.view-switch {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  gap: 3px;
+}
+
+.view-switch-btn {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.view-switch-btn.active {
+  background: var(--accent);
+  color: #171717;
+}
+
+.applicant-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 6px 0 8px;
+  color: var(--subtle);
+  font-size: 12px;
+}
+
+.applicant-meta a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.danger-zone {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.role-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.unsaved-badge {
+  color: var(--warning);
+  font-size: 12px;
+  font-weight: 600;
+}

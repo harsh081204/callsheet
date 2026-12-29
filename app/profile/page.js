@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   useContributor,
@@ -9,18 +8,28 @@ import {
 } from '@/lib/store';
 
 export default function ProfilePage() {
-  const { contributor, ready, updateContributor } =
-    useContributor();
+  const { contributor, ready, updateContributor } = useContributor();
 
+  const [draft, setDraft] = useState(contributor);
+  const [initialized, setInitialized] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
 
-  if (!ready) {
+  useEffect(() => {
+    if (ready && !initialized) {
+      setDraft(contributor);
+      setInitialized(true);
+    }
+  }, [ready, initialized, contributor]);
+
+  if (!ready || !initialized) {
     return <div className="profile-page loading-state">Loading profile...</div>;
   }
 
   function update(field, value) {
-    updateContributor({ [field]: value });
+    setDraft((current) => ({ ...current, [field]: value }));
+    setDirty(true);
     setSaved(false);
     if (error && field === 'name' && value.trim()) {
       setError('');
@@ -28,26 +37,51 @@ export default function ProfilePage() {
   }
 
   function toggleRole(role) {
-    const roles = contributor.roles.includes(role)
-      ? contributor.roles.filter((r) => r !== role)
-      : [...contributor.roles, role];
+    const roles = (draft.roles || []).includes(role)
+      ? draft.roles.filter((r) => r !== role)
+      : [...(draft.roles || []), role];
 
     update('roles', roles);
+  }
+
+  function handleDiscard() {
+    setDraft(contributor);
+    setDirty(false);
+    setSaved(false);
+    setError('');
   }
 
   function handleSubmit(event) {
     event.preventDefault();
 
-    if (!contributor.name.trim()) {
+    if (!draft.name.trim()) {
       setError('Please enter your name.');
       return;
     }
 
-    setError('');
-    updateContributor({
-      name: contributor.name.trim(),
-    });
+    const portfolio = (draft.portfolio || '').trim();
+    if (portfolio) {
+      try {
+        const parsed = new URL(portfolio);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          setError('Portfolio link must start with http:// or https://.');
+          return;
+        }
+      } catch {
+        setError('Please enter a valid portfolio URL (starting with https://).');
+        return;
+      }
+    }
 
+    setError('');
+    const next = {
+      ...draft,
+      name: draft.name.trim(),
+      portfolio,
+    };
+    updateContributor(next);
+    setDraft(next);
+    setDirty(false);
     setSaved(true);
   }
 
@@ -62,7 +96,7 @@ export default function ProfilePage() {
         </p>
       </div>
 
-      <form className="profile-form" onSubmit={handleSubmit}>
+      <form className="profile-form" onSubmit={handleSubmit} noValidate>
         <section className="profile-section">
           <h2>01. About you</h2>
           <p className="muted">
@@ -72,7 +106,7 @@ export default function ProfilePage() {
           <label>
             Your name *
             <input
-              value={contributor.name}
+              value={draft.name}
               onChange={(e) => update('name', e.target.value)}
               placeholder="Your name"
               autoComplete="name"
@@ -83,7 +117,7 @@ export default function ProfilePage() {
           <label>
             Location
             <input
-              value={contributor.location}
+              value={draft.location}
               onChange={(e) => update('location', e.target.value)}
               placeholder="City, country"
               autoComplete="address-level2"
@@ -93,7 +127,7 @@ export default function ProfilePage() {
           <label>
             Short introduction
             <textarea
-              value={contributor.bio}
+              value={draft.bio}
               onChange={(e) => update('bio', e.target.value)}
               placeholder="Tell us about yourself and your interest in filmmaking..."
               rows={5}
@@ -112,7 +146,7 @@ export default function ProfilePage() {
               <label className="role-option" key={role}>
                 <input
                   type="checkbox"
-                  checked={contributor.roles.includes(role)}
+                  checked={(draft.roles || []).includes(role)}
                   onChange={() => toggleRole(role)}
                 />
                 <span>{role}</span>
@@ -127,7 +161,7 @@ export default function ProfilePage() {
           <label>
             Skills
             <textarea
-              value={contributor.skills}
+              value={draft.skills}
               onChange={(e) => update('skills', e.target.value)}
               placeholder="For example: acting, video editing, screenplay writing..."
               rows={3}
@@ -137,7 +171,7 @@ export default function ProfilePage() {
           <label>
             Experience level
             <select
-              value={contributor.experience}
+              value={draft.experience}
               onChange={(e) => update('experience', e.target.value)}
             >
               <option>Beginner</option>
@@ -155,7 +189,7 @@ export default function ProfilePage() {
           <label>
             Availability
             <select
-              value={contributor.availability}
+              value={draft.availability}
               onChange={(e) => update('availability', e.target.value)}
             >
               <option>Flexible</option>
@@ -170,7 +204,7 @@ export default function ProfilePage() {
           <label>
             Payment preference
             <select
-              value={contributor.paymentPreference}
+              value={draft.paymentPreference}
               onChange={(e) => update('paymentPreference', e.target.value)}
             >
               <option>Open to all</option>
@@ -184,7 +218,7 @@ export default function ProfilePage() {
             Portfolio or showreel link
             <input
               type="url"
-              value={contributor.portfolio}
+              value={draft.portfolio}
               onChange={(e) => update('portfolio', e.target.value)}
               placeholder="https://..."
               autoComplete="url"
@@ -199,7 +233,20 @@ export default function ProfilePage() {
             Save profile
           </button>
 
-          {saved && (
+          {dirty && (
+            <>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleDiscard}
+              >
+                Discard changes
+              </button>
+              <span className="unsaved-badge">Unsaved changes</span>
+            </>
+          )}
+
+          {saved && !dirty && (
             <span className="success-message">
               Profile saved successfully.
             </span>
@@ -208,7 +255,7 @@ export default function ProfilePage() {
       </form>
 
       <p className="profile-back">
-        <Link href="/">← Back to dashboard</Link>
+        <Link href="/">← Back to my films</Link>
       </p>
     </div>
   );

@@ -2,7 +2,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useFilms, useContributor } from '@/lib/store';
+import {
+  useFilms,
+  useContributor,
+  getRoleName,
+  isMyApplication,
+} from '@/lib/store';
 
 export default function ApplicationsPage() {
   const { films, ready: filmsReady } = useFilms();
@@ -14,15 +19,12 @@ export default function ApplicationsPage() {
 
   const applications = (films || []).flatMap((film) =>
     (film.applicants || [])
-      .filter(
-        (applicant) =>
-          applicant.name.trim().toLowerCase() ===
-          contributor.name.trim().toLowerCase()
-      )
+      .filter((applicant) => isMyApplication(applicant, contributor))
       .map((applicant) => ({
         ...applicant,
         filmTitle: film.title,
         filmId: film.id,
+        roleName: getRoleName(film, applicant.roleId),
       }))
   );
 
@@ -60,7 +62,7 @@ export default function ApplicationsPage() {
                 <span className="eyebrow">FILM PROJECT</span>
                 <h2>{application.filmTitle}</h2>
                 <p className="muted">
-                  Applied as: {application.roleId}
+                  Applied as: {application.roleName}
                 </p>
                 <p>{application.note}</p>
               </div>
@@ -69,7 +71,7 @@ export default function ApplicationsPage() {
                 <span className={`status-${application.status.toLowerCase()}`}>
                   {application.status}
                 </span>
-                <Link href={`/films/${application.filmId}`}>
+                <Link href={`/films/${application.filmId}?view=contributor`}>
                   View project →
                 </Link>
               </div>

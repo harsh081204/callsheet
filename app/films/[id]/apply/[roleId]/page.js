@@ -8,6 +8,7 @@ import {
   useFilms,
   useContributor,
   filled,
+  isMyApplication,
 } from '@/lib/store';
 
 export default function ApplyPage() {
@@ -76,9 +77,10 @@ export default function ApplyPage() {
   const alreadyApplied = applicants.some(
     (applicant) =>
       applicant.roleId === role.id &&
-      applicant.name.trim().toLowerCase() ===
-        contributor.name.trim().toLowerCase()
+      isMyApplication(applicant, contributor)
   );
+
+  const hasProfile = Boolean(contributor.name?.trim());
 
   function submitApplication(event) {
     event.preventDefault();
@@ -108,6 +110,7 @@ export default function ApplyPage() {
 
     const application = {
       id: crypto.randomUUID(),
+      contributorId: contributor.id,
       roleId: role.id,
       name: contributor.name.trim(),
       note: note.trim(),
@@ -159,7 +162,18 @@ export default function ApplyPage() {
         </div>
       </section>
 
-      {alreadyApplied ? (
+      {!hasProfile ? (
+        <section className="apply-message">
+          <h2>Complete your profile first.</h2>
+          <p>
+            Set up your contributor profile so filmmakers know who is applying
+            and can view your experience and portfolio.
+          </p>
+          <Link href="/profile" className="btn btn-primary">
+            Complete my profile →
+          </Link>
+        </section>
+      ) : alreadyApplied ? (
         <section className="apply-message">
           <h2>You've already applied.</h2>
           <p>

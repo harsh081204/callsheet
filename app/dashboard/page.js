@@ -6,6 +6,8 @@ import { useMemo } from 'react';
 import {
   useFilms,
   useContributor,
+  getRoleName,
+  isMyApplication,
 } from '@/lib/store';
 
 export default function ContributorDashboard() {
@@ -16,29 +18,17 @@ export default function ContributorDashboard() {
   } = useContributor();
 
   const applications = useMemo(() => {
-    if (!contributor.name.trim()) return [];
-
     return (films || []).flatMap((film) =>
       (film.applicants || [])
-        .filter(
-          (applicant) =>
-            applicant.name.trim().toLowerCase() ===
-            contributor.name.trim().toLowerCase()
-        )
-        .map((applicant) => {
-          const role = (film.roles || []).find(
-            (item) => item.id === applicant.roleId
-          );
-
-          return {
-            ...applicant,
-            filmId: film.id,
-            filmTitle: film.title || 'Untitled film',
-            roleName: role?.name || 'Film contributor',
-          };
-        })
+        .filter((applicant) => isMyApplication(applicant, contributor))
+        .map((applicant) => ({
+          ...applicant,
+          filmId: film.id,
+          filmTitle: film.title || 'Untitled film',
+          roleName: getRoleName(film, applicant.roleId),
+        }))
     );
-  }, [films, contributor.name]);
+  }, [films, contributor]);
 
   if (!filmsReady || !profileReady) {
     return <div className="contributor-dashboard loading-state">Loading dashboard...</div>;
@@ -158,7 +148,7 @@ export default function ContributorDashboard() {
             <div className="dashboard-application-list">
               {recentApplications.map((app) => (
                 <Link
-                  href={`/films/${app.filmId}`}
+                  href={`/films/${app.filmId}?view=contributor`}
                   className="dashboard-application"
                   key={app.id}
                 >
@@ -236,7 +226,7 @@ export default function ContributorDashboard() {
                 </span>
                 <h3>{app.filmTitle}</h3>
                 <p>{app.roleName}</p>
-                <Link href={`/films/${app.filmId}`}>
+                <Link href={`/films/${app.filmId}?view=contributor`}>
                   View project →
                 </Link>
               </article>

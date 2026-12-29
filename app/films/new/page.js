@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useFilms, PAY } from '@/lib/store';
+import { useFilms, PAY, CONTRIBUTOR_ROLES } from '@/lib/store';
 
 const DRAFT_KEY = 'callsheet.filmDraft';
 const STEPS = ['The idea', 'How you’ll film it', 'Crew and terms'];
@@ -10,8 +10,28 @@ const EMPTY_FILM = {
   title: '', format: 'Short', genre: '', logline: '',
   city: '', camera: '', schedule: '', budget: '', ownership: '', noFees: false,
 };
-const EMPTY_ROLES = [{ id: 'first', name: '', count: 1, pay: 'Unpaid' }];
-const newRole = () => ({ id: crypto.randomUUID(), name: '', count: 1, pay: 'Unpaid' });
+const EMPTY_ROLES = [
+  {
+    id: 'first',
+    name: '',
+    description: '',
+    count: 1,
+    pay: 'Unpaid',
+    workMode: 'Not specified',
+    experienceRequirement: 'Any experience',
+  },
+];
+
+const newRole = () => ({
+  id: crypto.randomUUID(),
+  name: '',
+  description: '',
+  count: 1,
+  pay: 'Unpaid',
+  workMode: 'Not specified',
+  experienceRequirement: 'Any experience',
+});
+
 
 const PLACEHOLDERS = {
   title: 'e.g. The Last Train Home',
@@ -39,7 +59,15 @@ export default function NewFilm() {
       if (saved && saved.film) {
         setFilm({ ...EMPTY_FILM, ...saved.film });
         if (Array.isArray(saved.roles) && saved.roles.length > 0) {
-          setRoles(saved.roles);
+          const fallbackWorkMode = saved.film.workMode || 'Not specified';
+          setRoles(
+            saved.roles.map((r) => ({
+              description: '',
+              workMode: fallbackWorkMode,
+              experienceRequirement: 'Any experience',
+              ...r,
+            }))
+          );
         }
         if (typeof saved.step === 'number' && saved.step >= 0 && saved.step < STEPS.length) {
           setStep(saved.step);
@@ -140,13 +168,64 @@ export default function NewFilm() {
           {field('budget', 'Budget, even if it is zero')}
         </div>}
         {step === 2 && <div className="form-stack">
+          <datalist id="contributor-roles">
+            {CONTRIBUTOR_ROLES.map((roleName) => (
+              <option key={roleName} value={roleName} />
+            ))}
+          </datalist>
           {roles.map((r) => (
             <div key={r.id} className="card">
-              <label>Role<input value={r.name} placeholder="e.g. Cinematographer, Actor, Editor" onChange={(e) => setRole(r.id, { name: e.target.value })} /></label>
+              <label>Role
+                <input
+                  list="contributor-roles"
+                  value={r.name}
+                  placeholder="e.g. Cinematographer, Actor, Editor"
+                  onChange={(e) => setRole(r.id, { name: e.target.value })}
+                />
+                <span className="field-hint">Pick a suggested role for better Discover matching, or type your own.</span>
+              </label>
+              <label>Role description (optional)
+                <textarea
+                  value={r.description || ''}
+                  placeholder="Describe responsibilities, scenes, or specific skills (e.g. editing, color grading, acting)..."
+                  rows={3}
+                  onChange={(e) => setRole(r.id, { description: e.target.value })}
+                />
+              </label>
               <label>Places<input type="number" min="1" value={r.count} onChange={(e) => handleCountChange(r.id, e.target.value)} /></label>
+              <label>
+                Work mode
+                <select
+                  value={r.workMode || 'Not specified'}
+                  onChange={(e) =>
+                    setRole(r.id, { workMode: e.target.value })
+                  }
+                >
+                  <option>Not specified</option>
+                  <option>On-site</option>
+                  <option>Hybrid</option>
+                  <option>Remote</option>
+                </select>
+              </label>
               <label>Pay
                 <select value={r.pay} onChange={(e) => setRole(r.id, { pay: e.target.value })}>
                   {PAY.map((p) => <option key={p}>{p}</option>)}
+                </select>
+              </label>
+              <label>
+                Experience required
+                <select
+                  value={r.experienceRequirement || 'Any experience'}
+                  onChange={(e) =>
+                    setRole(r.id, { experienceRequirement: e.target.value })
+                  }
+                >
+                  <option>Any experience</option>
+                  <option>Beginner</option>
+                  <option>Some experience</option>
+                  <option>Intermediate</option>
+                  <option>Experienced</option>
+                  <option>Professional</option>
                 </select>
               </label>
               {roles.length > 1 && <button type="button" className="btn btn-small" onClick={() => setRoles(roles.filter((x) => x.id !== r.id))}>Remove role</button>}
